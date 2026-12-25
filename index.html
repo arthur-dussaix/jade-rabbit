@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Jade Rabbit</title>
+<meta name="claude:search" content="A noir detective chatbot game: a jade figurine vanished from a hotel gallery during a blackout, and you question three suspects by typing free-text questions. Each suspect is a rule-based chatbot with its own personality, memory and stress level; catch contradictions, collect clues in a notebook, then accuse the thief with evidence. Dark film-noir styling with typewriter case files.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121110;--ink:#ece6da;--mute:#9b9285;--panel:#1b1917;--panel2:#24211e;--line:#34302b;--acc:#c9a227;--red:#c0483b;--v:#8fa7c9;--m:#c98fa7;--s:#9fc98f}
+:root[data-theme=light]{color-scheme:light;--bg:#f2ece1;--ink:#1f1b16;--mute:#6f665a;--panel:#fbf7ef;--panel2:#efe7d9;--line:#ddd2c0;--acc:#9a7a12;--red:#a8382c;--v:#3d5f8f;--m:#9a3f63;--s:#3f7a3a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tw{font-family:"Special Elite","Courier New",monospace}
+.wrap{max-width:760px;margin:0 auto;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hd{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:3}
+.hd .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+.hd h1{margin:0;flex:1;min-width:0;font-size:clamp(20px,5.4vw,30px);font-weight:400;line-height:1.05;letter-spacing:.01em}
+.hd h1 small{display:block;font-family:Inter,sans-serif;font-size:12px;color:var(--mute);letter-spacing:0;margin-top:3px}
+.tools{display:flex;gap:6px;flex:none}
+.tb{height:40px;padding:0 11px;white-space:nowrap;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.tb b{background:var(--acc);color:#121110;border-radius:8px;padding:0 6px;font-size:12px}
+.tb.acc{background:var(--red);border-color:var(--red);color:#fff}
+.sus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 16px}
+.su{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);text-align:left}
+.su.on{border-color:var(--acc);background:var(--panel2)}
+.av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:"Special Elite",monospace;font-size:17px;color:#121110}
+.su .nm{line-height:1.15;font-weight:600;font-size:14px}
+.su .nm small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+.st{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+.st i{display:block;height:100%;background:var(--red);transition:width .4s}
+@media(max-width:520px){.su{flex-direction:column;align-items:flex-start;gap:6px}.su .nm small{display:none}.hd h1 small{display:none}.tb .lbl{display:none}}
+</style>
+<header class="hd">
+  <div class="wrap"><h1 class="tw">The Jade Rabbit<small>An interrogation · Lantern Hotel, 10:12 pm</small></h1>
+  <div class="tools"><button class="tb" id="nbBtn" aria-label="Open notebook"><span>Notes</span> <b id="nbCount">0</b></button><button class="tb acc" id="accBtn">Accuse</button></div></div>
+  <div class="wrap sus" id="sus" role="tablist" aria-label="Suspects"></div>
+</header>
+
+<style>
+main{flex:1;overflow-y:auto}
+.log{padding:14px 16px 10px;display:grid;gap:10px}
+.file{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px 16px 14px;position:relative}
+.file h2{margin:0 0 6px;font-weight:400;font-size:20px}
+.file p{margin:6px 0;font-size:15px;color:var(--ink)}
+.file .stamp{position:absolute;top:12px;right:14px;color:var(--red);border:2px solid var(--red);border-radius:6px;padding:0 6px;font-size:13px;transform:rotate(6deg);opacity:.85}
+.b{max-width:86%;padding:10px 14px;border-radius:16px;line-height:1.45;font-size:15.5px;animation:pop .2s ease}
+.b.me{justify-self:end;background:var(--acc);color:#121110;border-bottom-right-radius:4px}
+.b.them{justify-self:start;background:var(--panel2);border-bottom-left-radius:4px}
+.b.them .who{display:block;font-size:12px;font-weight:700;margin-bottom:2px}
+.b.sys{justify-self:center;max-width:94%;background:none;border:1px dashed var(--line);color:var(--mute);font-size:14px;text-align:center}
+.b.clue{justify-self:center;max-width:94%;background:color-mix(in srgb,var(--acc) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--acc) 50%,transparent);font-size:14px}
+.b.clue b{color:var(--acc)}
+.typing{justify-self:start;color:var(--mute);font-size:14px;padding:4px 6px}
+@keyframes pop{from{transform:translateY(6px);opacity:0}}
+</style>
+<main id="main"><div class="wrap log" id="log" aria-live="polite"></div></main>
+
+<style>
+.foot{border-top:1px solid var(--line);background:var(--bg)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);font-size:14px;color:var(--mute)}
+.chip:hover{color:var(--ink);border-color:var(--mute)}
+form{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+form input{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--panel);padding:0 18px;font-size:16px}
+form button{height:48px;padding:0 18px;border-radius:24px;background:var(--ink);color:var(--bg);font-weight:700}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:end center;z-index:9}
+.sheet{background:var(--panel);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 10px;font-weight:400;font-size:22px}
+.note{border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
+.note small{display:block;color:var(--mute);font-size:12px;font-weight:600}
+.pick{display:grid;gap:8px;margin:10px 0 16px}
+.pick button{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:15px}
+.pick button.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--panel))}
+.big{width:100%;height:50px;border-radius:14px;background:var(--red);color:#fff;font-weight:700}
+.big.sec{background:var(--panel2);color:var(--ink);margin-top:8px}
+.big:disabled{opacity:.4}
+.muted{color:var(--mute);font-size:14px}
+</style>
+<footer class="foot"><div class="wrap">
+  <div class="chips" id="chips"></div>
+  <form id="ask"><input id="q" autocomplete="off" placeholder="Ask a question…" aria-label="Your question" maxlength="200"><button>Ask</button></form>
+</div></footer>
+
+<script>
+{
+/* ===================== the case ===================== */
+const SUS={
+  victor:{name:'Victor Hale',role:'Art dealer',col:'var(--v)',ini:'V',guilty:false},
+  mei:{name:'Mei Lin',role:'Night manager',col:'var(--m)',ini:'M',guilty:false},
+  sam:{name:'Sam Okafor',role:'Pianist',col:'var(--s)',ini:'S',guilty:true}
+};
+const CLUES={
+  piano_stop:{t:'The piano stopped when the lights went out, and only started again about ten minutes later.',src:'victor',key:true},
+  wet_shoes:{t:'The pianist’s shoes were soaked through, though the stage is indoors and the rain only fell in the courtyard.',src:'victor',key:true},
+  sam_debts:{t:'Sam owes money to “half the city”, according to Victor.',src:'victor'},
+  victor_offer:{t:'Victor offered to buy the Jade Rabbit last month. The owner refused.',src:'victor'},
+  fuse_ask:{t:'Before the gala, Sam asked Mei where the fuse box was.',src:'mei',key:true},
+  breaker_off:{t:'The main breaker hadn’t tripped. Someone switched it off by hand.',src:'mei',key:true},
+  key_gone:{t:'The spare gallery key went missing from the front desk during the blackout, and was back in the drawer by 11.',src:'mei',key:true},
+  desk_empty:{t:'Mei left the front desk from 10:13 to 10:20 to restore the power.',src:'mei'},
+  sam_nonstop:{t:'Sam claims he played without a single break all night.',src:'sam'},
+  sam_lied:{t:'Sam admitted the music stopped during the blackout. He had said he never stopped.',src:'sam',key:true},
+  sam_outside:{t:'Sam admitted he went outside during the blackout, after saying he never left the piano.',src:'sam',key:true},
+  confession:{t:'Sam confessed: the Jade Rabbit is hidden inside the piano bench.',src:'sam',key:true}
+};
+// topics: keyword lists (phrases or words). Fuzzy matching tolerates small typos.
+const TOPICS={
+  greet:['hello','hi','hey','good evening','evening','bonjour','howdy'],
+  name:['who are you','your name','introduce','what do you do','your job','occupation','work here'],
+  alibi:['where were you','alibi','what were you doing','whereabouts','at 10','10pm','10:12','ten o','during the blackout','at the time','that night','all night','all evening'],
+  blackout:['blackout','lights','light','power','dark','darkness','outage','electricity','cut'],
+  jade:['jade','rabbit','figurine','statue','stole','steal','theft','stolen','missing','robbery','thief'],
+  gallery:['gallery','display','case','vitrine','exhibit'],
+  key:['key','keys','drawer','lock','locked','unlock'],
+  piano:['piano','music','playing','song','songs','stopped','stop','silence','quiet','perform','tune'],
+  rain:['rain','wet','shoes','shoe','mud','courtyard','soaked','umbrella','outside','weather'],
+  fuse:['fuse','fuses','fusebox','breaker','switch','basement'],
+  terrace:['terrace','smoke','smoking','cigarette','cigar','balcony','window'],
+  motive:['money','debt','debts','owe','buy','price','motive','sell','worth','value','offer','rich','poor'],
+  victor:['victor','hale','dealer'],
+  mei:['mei','lin','manager','front desk','receptionist'],
+  sam:['sam','okafor','pianist','musician'],
+  confess:['did you do it','you did it','confess','admit','guilty','you stole','you took','tell the truth','liar','lying','you lied','the truth'],
+  threat:['stupid','idiot','arrest','prison','jail','shut up','handcuff','cuff','dumb','useless'],
+  feel:['how are you','nervous','scared','afraid','calm','relax','feel'],
+  bye:['bye','goodbye','thanks','thank you','that is all','dismissed'],
+  help:['help','hint','what should i ask','stuck','clue','clues']
+};
+const ORDER=['confess','threat','help','key','fuse','rain','piano','terrace','gallery','blackout','jade','motive','victor','mei','sam','alibi','name','feel','greet','bye'];
+
+/* replies: string, array (rotates), or function(ctx) => {t, clue, stress} or string */
+const R={
+victor:{
+  greet:['Detective. I hope this won’t take long; I have a flight in the morning.','Yes, yes, good evening. Shall we skip the pleasantries?'],
+  name:'Victor Hale. I deal in Asian antiquities: London, Hong Kong, Geneva. I was a guest of honour tonight, not that anyone noticed.',
+  alibi:()=>({t:'On the terrace, smoking, from ten until a little after half past. The ballroom window was open, so I could hear the music. Well, until I couldn’t.',clue:null}),
+  terrace:()=>({t:'The terrace overlooks the courtyard. Dreadful rain. I watched the whole blackout from there, cigar in hand, and I’ll tell you something odd: the piano went silent the moment the lights died, and it didn’t start again for ten minutes at least.',clue:'piano_stop'}),
+  piano:()=>({t:'That pianist… the piano stopped dead when the lights went out. Ten minutes of silence, then he started again as if nothing had happened. A professional doesn’t stop for a little darkness.',clue:'piano_stop'}),
+  blackout:'At 10:12 the whole hotel went black. People shrieked as if it were the end of the world. It lasted, oh, seven minutes.',
+  jade:'The Jade Rabbit is a Qing dynasty piece, flawless nephrite, worth more than this hotel. And now it’s gone, under the noses of three hundred guests. I discovered the empty case at 10:45 myself.',
+  gallery:'The gallery is across the courtyard. I went over at 10:45 to admire the Rabbit one last time. The case was closed, not broken. Empty.',
+  key:'Keys? Ask the manager, she has keys to everything. I certainly don’t.',
+  rain:()=>({t:'Rain in the courtyard all night. The only person I saw who looked like he’d been swimming was the pianist: shoes soaked through, when the stage is indoors. Draw your own conclusions.',clue:'wet_shoes'}),
+  fuse:'Fuse boxes are for electricians, detective. I wouldn’t know one if it bit me.',
+  motive:()=>({t:'You’re wondering if I wanted it. Of course I did. I offered to buy the Rabbit last month; the owner refused. But I buy things, I don’t steal them. Now, if you want someone desperate for money, the pianist owes money to half the city.',clue:['victor_offer','sam_debts']}),
+  victor:'Yes, that’s me. Do keep up.',
+  mei:'The manager? Efficient. Nervous tonight. She ran off somewhere during the blackout, I noticed the desk was empty when the lights came back.',
+  sam:()=>({t:'Okafor plays well enough for a hotel. Charming. Broke. And his shoes were soaking wet tonight, which is curious for a man who supposedly never left his piano bench.',clue:'wet_shoes'}),
+  confess:'Me? Don’t be absurd. If I wanted the Rabbit, I’d have made a better offer.',
+  threat:'Raise your voice at me again and you’ll be speaking to my lawyer instead.',
+  feel:'I feel insulted, mostly.',
+  bye:'Finally.',
+  help:'Ask me what I saw from the terrace. I see everything from there.',
+  _:['I don’t follow. Try asking something useful.','Is that a question? I deal in clarity, detective.','I have no idea what you mean.']
+},
+mei:{
+  greet:['Good evening, detective. I’ll help in any way I can.','Hello. Sorry, it’s been a very long night.'],
+  name:'Mei Lin, night manager of the Lantern Hotel. Six years now. Nothing like this has ever happened on my shift.',
+  alibi:()=>({t:'At the front desk, mostly. When the power went out I took the torch and went down to the fuse box in the basement corridor. I was away from about 10:13 to 10:20.',clue:'desk_empty'}),
+  blackout:()=>({t:'It wasn’t a normal outage. When I got to the fuse box, the main breaker hadn’t tripped. It had been switched off. By hand. I switched it back on at 10:19.',clue:'breaker_off'}),
+  fuse:()=>({t:'The fuse box is in the basement corridor, behind the kitchen. Hardly anyone knows where it is. Actually… Mr. Okafor asked me exactly where it was, before the gala. He said his amplifier kept buzzing.',clue:'fuse_ask'}),
+  key:()=>({t:'There are two gallery keys. I keep one on me. The spare is in the desk drawer. When I came back after the blackout, the spare was gone. I panicked, then at 11 it was back in the drawer. I didn’t report it at first, I thought I’d misplaced it.',clue:'key_gone'}),
+  jade:'The Jade Rabbit was on loan to the hotel for the gala. Insured, alarmed… but the alarm runs on the mains. When the power went, so did the alarm.',
+  gallery:'The gallery is across the courtyard from the ballroom. You have to go outside to reach it. It was raining hard tonight.',
+  rain:'It rained all evening. Anyone crossing the courtyard would have been drenched in seconds.',
+  piano:'Mr. Okafor plays every Friday. Tonight he was at the piano before and after the blackout, I think. I wasn’t in the ballroom during it.',
+  terrace:'Mr. Hale spent most of the evening on the terrace with his cigars. He complained about the rain, the staff, the champagne…',
+  motive:()=>({t:'I’ve heard Mr. Hale wanted to buy the Rabbit and was refused. He was quite upset. As for Mr. Okafor, I know he asked for an advance on his pay last week.',clue:'victor_offer'}),
+  victor:'Mr. Hale is… demanding. He found the empty case and made a terrible scene.',
+  mei:'That’s me. Please, ask me anything.',
+  sam:()=>({t:'Sam is lovely, everyone likes him. Though it’s strange: before the gala he asked me where the fuse box was. I didn’t think about it until now.',clue:'fuse_ask'}),
+  confess:{fn:ctx=>ctx.stress>=60?'Please stop. I didn’t take anything! I went to fix the power, that’s my job. Check the fuse box: the breaker was switched off, why would I do that and then go and switch it back on?':'No! I would never. I’ve worked here six years.'},
+  threat:'Please, I’m trying to help you.',
+  feel:'Honestly? Terrified I’ll lose my job.',
+  bye:'Thank you, detective. Let me know if you need anything else.',
+  help:'Maybe ask me about the fuse box, or the keys? I know this building better than anyone.',
+  _:['Sorry, I don’t understand. Could you rephrase?','I’m not sure what you mean, detective.','Could you ask that differently?']
+},
+sam:{
+  greet:['Hey, detective! Long night, huh? Ask away.','Evening! Want a song while we talk? Kidding. Mostly.'],
+  name:'Sam Okafor, the hands behind the piano at the Lantern. Fridays and Saturdays, jazz standards, the occasional request.',
+  alibi:()=>({t:'Easy: at the piano, all night. Didn’t take a single break. When the lights went out I just kept playing. You don’t need light to play, you need ears.',clue:'sam_nonstop'}),
+  piano:()=>S.confronted.includes('piano_stop')?{t:'I told you already. The lights went, I took a breather. Can we move on?'}:{t:'I play by feel. Lights on, lights off, the music doesn’t stop. That’s the job.',clue:'sam_nonstop'},
+  blackout:'Lights went out, people screamed, I played something soothing. Seven minutes later, lights back on. Very dramatic.',
+  jade:'The rabbit statue? I saw it in the gallery during rehearsal. Beautiful. Shame someone took it.',
+  gallery:'The gallery? Haven’t been there since rehearsal this afternoon.',
+  key:()=>S.confronted.includes('key_gone')?{t:'I don’t know anything about any key!'}:{t:'Keys? Ha, the only keys I touch are the eighty-eight on the piano.'},
+  rain:()=>S.confronted.includes('wet_shoes')?{t:'I said I stepped out for air. One minute. Drop it.'}:{t:'Rain? I was inside all night, detective.',clue:'sam_nonstop'},
+  fuse:()=>S.confronted.includes('fuse_ask')?{t:'The amp was buzzing. I already explained that.'}:{t:'Fuse box? Why would I care about a fuse box?'},
+  terrace:'Never went near the terrace. That’s Hale’s kingdom, him and his cigars.',
+  motive:'Money? Sure, I’m a musician, I’m always broke. Doesn’t make me a thief.',
+  victor:'Hale? He’s had his eye on that rabbit for months. Tried to buy it, got told no. If I were you, I’d look at him.',
+  mei:'Mei runs this place. She has every key in the building, you know. Just saying.',
+  sam:'That’s me, the one and only.',
+  confess:'Me? Come on. I was playing piano in front of three hundred people.',
+  threat:'Whoa, easy. I’m cooperating here.',
+  feel:'Me? I’m cool. Totally cool. Is it hot in here?',
+  bye:'Catch you later, detective.',
+  help:'You want my advice? Talk to the others. I’m just the piano guy.',
+  _:['Sorry, didn’t catch that. Run it by me again?','Hmm? Say that another way.','You lost me there, detective.']
+}};
+// confrontations: when the player brings up a known clue with the guilty pianist
+const CONFRONT=[
+  {clue:'piano_stop',topics:['piano'],stress:28,give:['sam_nonstop','sam_lied'],t:'Who told you that? Hale? He was out on the terrace, he can’t… Fine. Fine. The stage lights went out, I took a breather. A few minutes. It’s not a crime to stop playing.'},
+  {clue:'wet_shoes',topics:['rain'],stress:28,give:'sam_outside',t:'My shoes? It’s… it’s raining, detective. I stepped outside for some air during the blackout. Just for a minute. Okay, I didn’t mention it. It didn’t seem important.'},
+  {clue:'fuse_ask',topics:['fuse'],stress:22,t:'I asked where the fuse box was because my amplifier was buzzing. Musicians care about clean power. That’s all.'},
+  {clue:'breaker_off',topics:['fuse'],stress:15,t:'Switched off by hand? Wow. Well, it wasn’t me, I was… at the piano. Mostly.'},
+  {clue:'key_gone',topics:['key'],stress:18,t:'A key went missing and came back? That’s… that’s a weird thing to do, right? Why would a thief bring a key back? Doesn’t make sense. Doesn’t make sense at all.'},
+  {clue:'sam_debts',topics:['motive'],stress:14,t:'Who’s been talking about my debts? Hale? Everyone owes someone. That’s life in this city.'}
+];
+const CONFESSION='…Okay. Okay, I’ll talk. I owe the wrong people a lot of money. I asked Mei where the fuse box was, I switched the breaker off at 10:12, took the spare key while she was in the basement, crossed the courtyard and took the rabbit. I put the key back before eleven. It’s inside the piano bench, under the sheet music. I was going to hand it over tomorrow. I’m sorry.';
+
+/* ===================== matching ===================== */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9:' ]+/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){if(Math.abs(a.length-b.length)>1)return 2;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function topicsOf(text){
+  const t=' '+norm(text)+' ',words=t.trim().split(' ');const hits={};
+  for(const[k,list]of Object.entries(TOPICS)){
+    let sc=0;
+    for(const kw of list){
+      if(kw.includes(' ')){if(t.includes(' '+kw+' ')||t.includes(' '+kw))sc+=2}
+      else if(words.includes(kw))sc+=1.5;
+      else if(kw.length>=5&&words.some(w=>w.length>=5&&lev(w,kw)<=1))sc+=1;
+    }
+    if(sc)hits[k]=sc;
+  }
+  return ORDER.filter(k=>hits[k]).sort((a,b)=>hits[b]-hits[a]||ORDER.indexOf(a)-ORDER.indexOf(b));
+}
+// which suspect a question is "about": used to avoid answering "Mei" topics as self etc.
+/* ===================== state ===================== */
+const KEY='jade-rabbit-v1';
+const fresh=()=>({cur:'sam',clues:[],stress:{victor:0,mei:0,sam:0},log:{victor:[],mei:[],sam:[]},turns:{victor:{},mei:{},sam:{}},confronted:[],asked:0,over:null,start:Date.now()});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.log)S={...fresh(),...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function pickLine(who,topic,val){
+  if(Array.isArray(val)){const n=S.turns[who][topic]||0;S.turns[who][topic]=n+1;return val[n%val.length]}
+  return val;
+}
+function addClues(c,out){for(const id of [].concat(c||[]))if(id&&!S.clues.includes(id)){S.clues.push(id);out.push(id)}}
+function respond(who,text){
+  const topics=topicsOf(text),out={t:'',clues:[]};
+  const st=S.stress;
+  // the guilty pianist: confession and confrontations first
+  if(who==='sam'){
+    if(S.clues.includes('confession')){out.t=pickLine('sam','after',['I’ve told you everything. The rabbit is in the piano bench.','I’m done talking, detective. Just… make the arrest.','It’s under the sheet music, in the bench. I’m sorry.']);return out}
+    if(st.sam>=80&&(topics.includes('confess')||topics.length)){out.t=CONFESSION;addClues('confession',out.clues);st.sam=100;return out}
+    for(const c of CONFRONT){
+      if(!S.clues.includes(c.clue)||S.confronted.includes(c.clue))continue;
+      if(c.need&&!c.need.every(n=>S.clues.includes(n)))continue;
+      if(!topics.some(tp=>c.topics.includes(tp)))continue;
+      S.confronted.push(c.clue);st.sam=Math.min(95,st.sam+c.stress);out.t=c.t;addClues(c.give,out.clues);
+      if(st.sam>=80)out.t+=' …Look, can we… can we just slow down a second?';
+      return out;
+    }
+    if(topics.includes('confess')&&S.confronted.length){st.sam=Math.min(95,st.sam+8);out.t=st.sam>=60?pickLine('sam','press',['Stop saying that! I… I didn’t… Look, I just play the piano, okay?','Why does everyone keep looking at me? I… I need a glass of water.','Please. I can’t… just give me a minute.']):'You’ve got nothing on me, detective.';return out}
+  }
+  if(topics.includes('threat'))st[who]=Math.min(who==='sam'?79:90,st[who]+10);
+  else if(topics.includes('confess'))st[who]=Math.min(who==='sam'?79:90,st[who]+5);
+  // talking to someone about themselves: map name topic
+  const self={victor:'victor',mei:'mei',sam:'sam'}[who];
+  let topic=topics.find(tp=>R[who][tp]!==undefined)||'_';
+  if(topic===self&&topics.length>1)topic=topics.find(tp=>tp!==self&&R[who][tp]!==undefined)||topic;
+  let v=R[who][topic];
+  if(v&&v.fn)v=v.fn({stress:st[who]});
+  if(typeof v==='function'){const r=v();out.t=r.t;addClues(r.clue,out.clues)}
+  else out.t=pickLine(who,topic,v);
+  if(topic==='_'&&S.asked%3===2)out.t+=' (Try asking about the blackout, the gallery, the keys, or the other suspects.)';
+  if(topic==='help')out.t+=hint();
+  return out;
+}
+function hint(){
+  const k=S.clues;
+  if(!k.includes('piano_stop')&&!k.includes('wet_shoes'))return ' (Hint: Victor watched the blackout from the terrace.)';
+  if(!k.includes('fuse_ask')&&!k.includes('key_gone'))return ' (Hint: Mei knows the building, the fuse box and the keys.)';
+  if(!k.includes('sam_nonstop'))return ' (Hint: ask Sam where he was during the blackout.)';
+  if(!k.includes('sam_lied')&&!k.includes('sam_outside'))return ' (Hint: confront Sam with what the others told you.)';
+  return ' (Hint: you may have enough to make an accusation.)';
+}
+
+/* ===================== render ===================== */
+function renderSus(){
+  $('sus').innerHTML=Object.entries(SUS).map(([k,s])=>`<button class="su${S.cur===k?' on':''}" role="tab" aria-selected="${S.cur===k}" data-sus="${k}"><span class="av" style="background:${s.col}">${s.ini}</span><span style="flex:1;min-width:0;width:100%"><span class="nm">${s.name}<small>${s.role}</small></span><span class="st" title="Stress"><i style="width:${S.stress[k]}%"></i></span></span></button>`).join('');
+  $('nbCount').textContent=S.clues.length;
+}
+function bubble(m){
+  if(m.r==='me')return `<div class="b me">${esc(m.t)}</div>`;
+  if(m.r==='sys')return `<div class="b sys">${m.t}</div>`;
+  if(m.r==='clue')return `<div class="b clue tw"><b>New clue.</b> ${esc(CLUES[m.id].t)}</div>`;
+  const s=SUS[m.who];return `<div class="b them"><span class="who" style="color:${s.col}">${s.name}</span>${esc(m.t)}</div>`;
+}
+function renderLog(){
+  const s=SUS[S.cur];
+  const intro=`<div class="file tw"><span class="stamp">Case No. 47</span><h2>The Jade Rabbit</h2>
+    <p>Lantern Hotel, Friday night gala. At <b>10:12 pm</b> every light in the building went out for seven minutes. At <b>10:45 pm</b> the Jade Rabbit, a priceless Qing dynasty figurine, was found missing from its case in the gallery across the courtyard. The case was not broken.</p>
+    <p>Three people had the means and the opportunity. Question them in your own words. Catch the lies. Then accuse the thief, with evidence.</p>
+    <p style="color:var(--mute)">Now questioning: ${s.name}, ${s.role.toLowerCase()}.</p></div>`;
+  $('log').innerHTML=intro+S.log[S.cur].map(bubble).join('');
+  $('main').scrollTop=$('main').scrollHeight;
+}
+const CHIPS={victor:['Where were you at 10:12?','What did you see from the terrace?','Tell me about the pianist','Why did you want the Rabbit?'],
+  mei:['Where were you during the blackout?','What happened at the fuse box?','Who has keys to the gallery?','What do you know about Sam?'],
+  sam:['Where were you during the blackout?','Did the music ever stop?','Why are your shoes wet?','Why did you ask about the fuse box?']};
+function renderChips(){$('chips').innerHTML=(S.over?['Start a new case']:CHIPS[S.cur]).map(c=>`<button class="chip" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}
+function renderAll(){renderSus();renderLog();renderChips()}
+
+/* ===================== actions ===================== */
+let busy=false;
+async function ask(text){
+  text=text.trim();if(!text||busy)return;
+  if(S.over){if(/new case/i.test(text)){S=fresh();save();renderAll()}return}
+  const who=S.cur;busy=true;S.asked++;
+  S.log[who].push({r:'me',t:text});renderLog();
+  const typing=document.createElement('div');typing.className='typing';typing.textContent=SUS[who].name.split(' ')[0]+' is thinking…';$('log').append(typing);$('main').scrollTop=$('main').scrollHeight;
+  await new Promise(r=>setTimeout(r,reduced?0:450+Math.random()*450));
+  const r=respond(who,text);
+  S.log[who].push({r:'them',who,t:r.t});
+  for(const id of r.clues)S.log[who].push({r:'clue',id});
+  save();busy=false;renderSus();renderLog();
+}
+function sheet(html){closeSheet();const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;o.addEventListener('click',e=>{if(e.target===o)closeSheet()});document.body.append(o)}
+const closeSheet=()=>document.querySelector('.ov')?.remove();
+function notebook(){
+  sheet(`<h3 class="tw">Notebook</h3>${S.clues.length?S.clues.map(id=>`<div class="note"><small style="color:${SUS[CLUES[id].src].col}">From ${SUS[CLUES[id].src].name}</small>${esc(CLUES[id].t)}</div>`).join(''):'<p class="muted">No clues yet. Question the suspects.</p>'}
+  <p class="muted" style="margin-top:14px">${S.asked} question${S.asked===1?'':'s'} asked.</p><button class="big sec" data-close>Close</button>`);
+}
+let acc={who:null,clue:null};
+function accuse(){
+  acc={who:null,clue:null};
+  const draw=()=>sheet(`<h3 class="tw">Make an accusation</h3><p class="muted">Choose the thief, then the evidence that proves it. You only get one shot.</p>
+    <div class="pick">${Object.entries(SUS).map(([k,s])=>`<button data-accw="${k}" class="${acc.who===k?'on':''}"><b>${s.name}</b> · ${s.role}</button>`).join('')}</div>
+    <p class="muted" style="margin:0">Evidence</p>
+    <div class="pick">${S.clues.length?S.clues.map(id=>`<button data-accc="${id}" class="${acc.clue===id?'on':''}">${esc(CLUES[id].t)}</button>`).join(''):'<p class="muted">You have no evidence yet.</p>'}</div>
+    <button class="big" data-accgo ${acc.who&&acc.clue?'':'disabled'}>Accuse</button><button class="big sec" data-close>Not yet</button>`);
+  accuse.draw=draw;draw();
+}
+function verdict(){
+  const s=SUS[acc.who],c=CLUES[acc.clue];let title,body,win=false;
+  if(!s.guilty){title='Wrong suspect';body=`${s.name} is released after a night in a cell. By morning, the real thief and the Jade Rabbit are gone.`}
+  else if(!c.key){title='Case dismissed';body=`You were right about ${s.name}, but “${c.t}” proves nothing on its own. The lawyer walks him out in ten minutes. Find stronger evidence.`}
+  else{win=true;title='Case closed';body=`${s.name} is arrested. ${acc.clue==='confession'?'With his confession on record, ':'Confronted with your evidence, he breaks down. '}The Jade Rabbit is found inside the piano bench, wrapped in sheet music. Solved in ${S.asked} questions.`}
+  closeSheet();
+  S.log[S.cur].push({r:'sys',t:`<b class="tw" style="font-size:18px;color:${win?'var(--acc)':'var(--red)'}">${title}</b><br>${esc(body)}`});
+  if(win||!s.guilty){S.over={win};S.log[S.cur].push({r:'sys',t:win?'Thanks for playing. Tap “Start a new case” to play again.':'Tap “Start a new case” to try again.'})}
+  save();renderAll();
+}
+
+/* ===================== events ===================== */
+$('ask').addEventListener('submit',e=>{e.preventDefault();const v=$('q').value;$('q').value='';ask(v)});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.sus){S.cur=t.dataset.sus;save();renderAll();return}
+  if(t.dataset.chip){ask(t.dataset.chip);return}
+  if(t.id==='nbBtn'){notebook();return}
+  if(t.id==='accBtn'){if(!S.over)accuse();return}
+  if(t.dataset.close!==undefined){closeSheet();return}
+  if(t.dataset.accw){acc.who=t.dataset.accw;accuse.draw();return}
+  if(t.dataset.accc){acc.clue=t.dataset.accc;accuse.draw();return}
+  if(t.dataset.accgo!==undefined){verdict();return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+renderAll();
+window.__JR={topicsOf,respond,get S(){return S},ask};
+}
+</script>
+</body>
+</html>
